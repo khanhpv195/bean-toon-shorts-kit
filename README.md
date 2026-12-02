@@ -1,86 +1,69 @@
-# Ricks Clips Style Kit
+# Ricks Clips Style Kit (bean-toon)
 
-Made by **[steelab.tech](https://steelab.tech)**. Free and open source.
+Made by **[steelab.tech](https://steelab.tech)**. Free and open source (MIT).
 
-Everything needed to make YouTube Shorts in the Ricks Clips (@RicksClips3000) style with Claude: 2D bean-head characters
-acting inside a detailed, inked 3D world, one continuous camera flight, narrated, captioned and rendered on a home PC.
+Make narrated vertical cartoon shorts in the Ricks Clips style with Claude: code-drawn bean-head characters acting
+inside a detailed, inked 3D world, one continuous camera flight, word-timed captions, rendered on your own PC.
+Copy the *style*; write your own stories, characters and shots.
 
-It's built from a measured, frame-by-frame study of 19 Ricks Clips videos (~33,000 frames) and every lesson learned making
-videos with it. Copy the *style*; write your own stories, scripts, characters and shots.
+![demo](assets/demo_street.jpg)
 
-## Read first
-| Doc | What |
-|---|---|
-| **[RULEBOOK.md](RULEBOOK.md)** | **The mandatory rules + pre-delivery checklist.** |
-| [CLAUDE.md](CLAUDE.md) | Instructions for Claude sessions working in this repo |
-| [docs/01_STYLE_BIBLE.md](docs/01_STYLE_BIBLE.md) | Locked character style, motion rules, camera, sets, glow, captions, audio |
-| [docs/02_SCRIPT_WRITING.md](docs/02_SCRIPT_WRITING.md) | The Ricks script formula |
-| [docs/03_HOOK_WRITING.md](docs/03_HOOK_WRITING.md) | Triple hook: context, lean, contrarian snapback |
-| [docs/04_PIPELINE.md](docs/04_PIPELINE.md) | Script → voice → timing → captions → cast → world → stills → mix → PC render |
-| [docs/05_LESSONS_AND_FEEDBACK.md](docs/05_LESSONS_AND_FEEDBACK.md) | Mistakes already made once, so they never happen twice |
-| [docs/07_RICKS_DEEP_STUDY.md](docs/07_RICKS_DEEP_STUDY.md) | **Measured frame-by-frame study of 19 Ricks videos**: motion layers, camera, transitions, hooks, scripts, sound, targets |
-| [docs/08_SET_QUALITY_CELYXI_STUDY.md](docs/08_SET_QUALITY_CELYXI_STUDY.md) | The set-quality bar: why detailed sets read as expensive |
+## Install
 
-QA: `python3 tools/study/qa_motion.py preview.mp4` checks a render against Ricks's measured motion targets. Study tools and raw data: `tools/study/`, `reference/ricks-study/data/`.
+**As a Claude Code plugin**
 
-## Layout
 ```
-characters/   rick.js (LOCKED renderer), rick_ext.js (extra outfits/hats/props; not standalone, see below), sheets/ (roster)
-engine/web/   three.js world, ink/DOF/grade passes, motion helpers, toonbase; main_template.js
-tools/        tts.py, tighten_voice.py, timing.py, captions.py, build_toon.py, new_project.py,
-              render.mjs (cloud stills), render_pc.mjs + RENDER.bat (PC GPU render), sheet.py, fonts/
-tools/study/  the measurement tools (motion, audio, transcripts) + the qa_motion gate
-reference/    measured style data (numbers only) and look-match reports
-kit/          the original cartoon-short-kit this grew out of
+/plugin marketplace add khanhpv195/bean-toon-shorts-kit
+/plugin install bean-toon@bean-toon
+```
+
+Then ask Claude, for example:
+
+- "Make a 45-second short about a fisherman who sells empty barrels."
+- "Write three title options and a triple-hook script for a lottery loophole story."
+- "Run the motion QA on preview.mp4 and tell me what to fix."
+
+**As a plain kit**
+
+```
+git clone https://github.com/khanhpv195/bean-toon-shorts-kit && cd bean-toon-shorts-kit
+./bin/toon setup
 ```
 
 ## Quick start
-```bash
-python3 tools/new_project.py my-video        # scaffold
-# write projects/my-video/script.txt
-python3 tools/tts.py projects/my-video/script.txt voice.mp3 --voice <ELEVENLABS_VOICE_ID>          # shows the credit cost
-python3 tools/tts.py projects/my-video/script.txt voice.mp3 --voice <ELEVENLABS_VOICE_ID> --yes    # ONE take
-python3 tools/tighten_voice.py voice.mp3 voice_tight.wav            # silence-only trimming
-python3 tools/timing.py voice_tight.wav projects/my-video/script.txt --out projects/my-video/work
-python3 tools/captions.py projects/my-video/work/words.json projects/my-video/captions.ass
-python3 tools/build_toon.py projects/my-video
-```
-Then the world, story, stills check, mix and the PC render: see docs/04_PIPELINE.md.
 
-**Using the characters on their own:** `characters/rick_ext.js` is not an ES module. It extends `rick.js` with the same private
-helpers, so the two files must be joined into one script, `rick.js` first. `tools/build_toon.py` does this for a project; for a
-quick test:
-```bash
-cat characters/rick.js characters/rick_ext.js > my_cast.js
 ```
-```js
-import { rick } from "./my_cast.js";
-// draw at (x, y), scale s: g = canvas 2D context
-g.save(); g.translate(x, y); g.scale(s, s);
-rick(g, { outfit: "lab", hairStyle: "spiky", glasses: "round" },
-        { expr: "shock", look: 1, R: "hold", propR: "flask" });   // look is a number (-1 left .. 1 right)
-g.restore();
+toon new my-video            # edit projects/my-video/script.txt
+toon voice my-video --voice <ID>          # prints the credit cost
+toon voice my-video --voice <ID> --yes    # one take
+toon tighten my-video
+toon timing my-video
+toon captions my-video
+toon build my-video          # after designing the cast
+toon stills my-video 0,150,300
+toon qa preview.mp4
 ```
 
-Secrets: put `ELEVEN_API_KEY=...` in a local `.env` (git-ignored). Never commit keys.
+Copy `projects/my-video` to your Windows PC and run `RENDER.bat`. The full rules and checklist:
+[skills/make-short/SKILL.md](skills/make-short/SKILL.md).
 
-Frame sheets, transcripts and video files from the studied channels are **not** included: they belong to their creators. `reference/` holds only measured numbers and our own written analysis. Use `tools/study/` to build a local study set from videos you are allowed to analyse.
-Built on the cartoon-short-kit and github.com/mromidev/claude-animated-shorts (MIT).
+## Layout
 
-## How a video is made
-1. **Script**: pick the story and write it (docs/02, docs/03).
-2. **Voice**: ElevenLabs via `tools/tts.py` (your own API key), then ffmpeg tightens pauses (`tools/tighten_voice.py`) without clipping words.
-3. **Word timing**: Whisper (`tools/timing.py`) records when every word is said; everything is timed to it.
-4. **Characters**: drawn with code on an HTML canvas (circles, lines, colours), not an AI image generator. Every pose is a flat cutout card.
-5. **Frame plan**: three.js plans the camera path and where each character stands.
-6. **3D world**: Python builds every set in Blender from simple shapes with cartoon light and an ink outline (`blender/`).
-7. **Render**: EEVEE on your GPU, frame by frame, with the character cards placed in the 3D world.
-8. **Sound**: real sound effects from free sites (Mixkit, Pixabay) on the exact frames where things happen.
-9. **Captions**: `tools/captions.py` turns the word times into 1-2 word captions.
-10. **Finish**: ffmpeg joins the frames, adds a soft glow, burns in captions and mixes the sound.
-11. **One click**: the heavy steps run on your PC from a .bat file, not in the cloud.
+```
+src/       cast/ (bean characters), scene/ (3D world, three.js), blender/ (optional props)
+scripts/   voice/, build/, render/, qa/ (the pipeline steps behind bin/toon)
+assets/    fonts, roster and demo images
+examples/  soldier/ (a finished sample project)
+skills/    make-short/ (the rules, formulas and pre-delivery checklist)
+```
 
-## License
-**MIT** ([LICENSE](LICENSE)). You are free to use, copy, modify, merge, publish, distribute, sublicense and sell this kit and anything you make with it, for personal or commercial work. No permission needed; just keep the copyright and licence notice in copies of the code.
+## What it runs and sends
 
-Bundled third-party pieces (three.js, the Lilita One font, code derived from claude-animated-shorts) keep their own licences: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- ElevenLabs text-to-speech, with **your** API key (`ELEVEN_API_KEY` in a local `.env`, git-ignored), only when you run `toon voice ... --yes`.
+- `toon setup` installs Python packages (numpy, soundfile, faster-whisper, pillow, opencv) and Playwright + Chromium into `~/.toon`.
+- faster-whisper downloads its speech model on first use. Nothing else leaves your machine.
+
+## Credits and license
+
+MIT ([LICENSE](LICENSE)). Third-party pieces (three.js, Lilita One, code derived from claude-animated-shorts): [NOTICES.md](NOTICES.md).
+Not affiliated with Ricks Clips. No frames, transcripts or video from any channel are included; the kit only follows the measured style.
