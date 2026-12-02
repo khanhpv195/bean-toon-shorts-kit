@@ -46,3 +46,4 @@ for name, val, op, tgt in advisory:
     good = val >= tgt
     print(f"{'ok  ' if good else 'LOW '}  {name:30s} {val:7.2f}   (advisory {op} {tgt})")
 print('\nRESULT:', 'PASS' if not fails else f'{fails} FAIL(S): add story actions / reactors / background life / parallax, then re-check')
+sys.exit(1 if fails else 0)

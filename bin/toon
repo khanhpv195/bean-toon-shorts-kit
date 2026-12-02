@@ -57,7 +57,8 @@ def cmd_new(args):
     name, rest = name_and_rest(args, "new")
     r = subprocess.run([py(), S("build", "new_project.py"), name, "--projects", PROJECTS, *rest], capture_output=True, text=True)
     sys.stdout.write(r.stdout)
-    if r.returncode: die(r.stderr.strip().splitlines()[-1] if r.stderr.strip() else "new failed")
+    if r.returncode:
+        sys.stderr.write(r.stderr or "toon: new failed\n"); sys.exit(r.returncode)
 
 
 def cmd_voice(args):
@@ -104,10 +105,14 @@ def cmd_blender(args):
     story = need(os.path.join(p, "web", "story.js"), f"write projects/{name}/web/story.js, then toon blender {name}")
     toonjs = need(os.path.join(p, "web", "toon.js"), f"toon build {name}")
     b = os.path.join(p, "blender")
-    shutil.copytree(os.path.join(KIT, "src", "blender"), b, dirs_exist_ok=True)
+    if os.path.isdir(b):
+        what = "stage already existed: kept your parts/ edits, refreshed web/story.js, toon.js, motion.js"
+    else:
+        shutil.copytree(os.path.join(KIT, "src", "blender"), b)
+        what = "created the stage from src/blender"
     for f in (story, toonjs, os.path.join(KIT, "src", "scene", "motion.js")):
         shutil.copy(f, os.path.join(b, "web", os.path.basename(f)))
-    print("blender stage ready:", b, "\nNext: build your sets in parts/d_sets_example.py, then run RENDER_BLENDER.bat on the PC.")
+    print(what); print("blender stage ready:", b, "\nNext: build your sets in parts/d_sets_example.py, then run RENDER_BLENDER.bat on the PC.")
 
 
 def cmd_qa(args):

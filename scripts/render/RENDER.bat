@@ -14,8 +14,16 @@ echo Rendering frames 0-%LAST% on your GPU...
 set RESUME=1
 node render_pc.mjs frames 0-%LAST%
 if not exist ..\Rendered mkdir ..\Rendered
+set "OUT=..\Rendered\%NAME%.mp4"
+set /a N=1
+:find
+if not exist "%OUT%" goto go
+set /a N+=1
+set "OUT=..\Rendered\%NAME%_v%N%.mp4"
+goto find
+:go
 echo Adding glow, captions and audio...
-ffmpeg -y -framerate 30 -i frames\f%%04d.jpg -i mix.wav -filter_complex "[0:v]format=gbrp,split[a][b];[b]curves=all='0/0 0.5/0 1/1',gblur=sigma=20[g];[a][g]blend=all_mode=screen:all_opacity=0.4,format=yuv420p,ass=captions.ass:fontsdir=fonts[v]" -map "[v]" -map 1:a -c:v libx264 -preset medium -crf 18 -c:a aac -b:a 192k -shortest -movflags +faststart ..\Rendered\%NAME%.mp4
+ffmpeg -y -framerate 30 -i frames\f%%04d.jpg -i mix.wav -filter_complex "[0:v]format=gbrp,split[a][b];[b]curves=all='0/0 0.5/0 1/1',gblur=sigma=20[g];[a][g]blend=all_mode=screen:all_opacity=0.4,format=yuv420p,ass=captions.ass:fontsdir=fonts[v]" -map "[v]" -map 1:a -c:v libx264 -preset medium -crf 18 -c:a aac -b:a 192k -shortest -movflags +faststart "%OUT%"
 echo.
-echo Done: Rendered\%NAME%.mp4
+echo Done: %OUT%
 pause

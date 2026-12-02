@@ -33,6 +33,7 @@ git clone https://github.com/khanhpv195/bean-toon-shorts-kit && cd bean-toon-sho
 ## Quick start
 
 ```
+# plugin users get `toon` on PATH; from a clone use ./bin/toon (or add bin/ to PATH)
 toon new my-video            # edit projects/my-video/script.txt
 toon voice my-video --voice <ID>          # prints the credit cost
 toon voice my-video --voice <ID> --yes    # one take
@@ -53,7 +54,7 @@ Copy `projects/my-video` to your Windows PC and run `RENDER.bat`. The full rules
 src/       cast/ (bean characters), scene/ (3D world, three.js), blender/ (optional props)
 scripts/   voice/, build/, render/, qa/ (the pipeline steps behind bin/toon)
 assets/    fonts, roster and demo images
-examples/  soldier/ (a finished sample project)
+examples/  soldier/ (reference for the story.js shape only; its legacy cast calls such as romanFront no longer render)
 skills/    make-short/ (the rules, formulas and pre-delivery checklist)
 ```
 

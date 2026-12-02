@@ -18,12 +18,12 @@ projects = sys.argv[sys.argv.index("--projects") + 1] if "--projects" in sys.arg
 p = os.path.join(os.path.abspath(projects), slug); w = os.path.join(p, "web")
 if os.path.exists(p): sys.exit(f"projects/{slug} already exists: pick another name")
 scene = os.path.join(KIT, "src", "scene")
-shutil.copytree(scene, w, ignore=shutil.ignore_patterns("main_template.js"))
-shutil.copy(os.path.join(scene, "main_template.js"), os.path.join(w, "main.js"))
-shutil.copy(os.path.join(KIT, "examples", "soldier", "story.js"), os.path.join(w, "story_reference.js"))
+shutil.copytree(scene, w, ignore=shutil.ignore_patterns("main_template.js"), copy_function=shutil.copyfile)
+shutil.copyfile(os.path.join(scene, "main_template.js"), os.path.join(w, "main.js"))
+shutil.copyfile(os.path.join(KIT, "examples", "soldier", "story.js"), os.path.join(w, "story_reference.js"))
 for f in ("RENDER.bat", "render_pc.mjs", "package.json"):
-    shutil.copy(os.path.join(KIT, "scripts", "render", f), os.path.join(p, f))
-shutil.copytree(os.path.join(KIT, "assets", "fonts"), os.path.join(p, "fonts"))
+    shutil.copyfile(os.path.join(KIT, "scripts", "render", f), os.path.join(p, f))
+shutil.copytree(os.path.join(KIT, "assets", "fonts"), os.path.join(p, "fonts"), copy_function=shutil.copyfile)
 open(os.path.join(p, "script.txt"), "w").write("")
 open(os.path.join(p, f"{slug}_cast.js"), "w").write(
     "// New outfits/hats/props for this video's cast go here (OUTFIT.x = ..., HATS.x = ..., PROPS.x = ...)\n\nexport const CAST = {};\n")
