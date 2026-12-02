@@ -1,18 +1,30 @@
-"""Start a new video: python3 tools/new_project.py <slug>
-Creates projects/<slug>/ with web/ (engine files + the latest main.js as a template), script.txt, and a cast file stub.
+"""Start a new video: python3 scripts/build/new_project.py <name> [--projects DIR]   (or: toon new <name>)
+
+Creates DIR/<name>/ (DIR defaults to ./projects) with:
+  web/        scene engine files, main.js (from main_template.js), story_reference.js (example shot plan)
+  script.txt  empty script
+  <name>_cast.js  stub for this video's NEW cast (never reuse old characters)
+  RENDER.bat, render_pc.mjs, package.json, fonts/   the PC render kit (copy the project folder to the PC and run RENDER.bat)
 Then: replace the world section in web/main.js (between `// ---------- world ----------` and `// ---------- cards ----------`),
-write web/story.js (see kit/example/soldier/story.js for the pattern),
-design a NEW cast in <slug>_cast.js (never reuse old characters), run tools/build_toon.py projects/<slug>.
+write web/story.js, design the cast, run `toon build <name>`.
 """
 import sys, os, shutil
-root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-slug = sys.argv[1]; p = os.path.join(root, "projects", slug); w = os.path.join(p, "web")
-os.makedirs(w, exist_ok=False)
-for f in os.listdir(os.path.join(root, "engine/web")):
-    s = os.path.join(root, "engine/web", f)
-    (shutil.copytree if os.path.isdir(s) else shutil.copy)(s, os.path.join(w, f))
-shutil.copy(os.path.join(root, "engine/web/main_template.js"), os.path.join(w, "main.js"))
-shutil.copy(os.path.join(root, "kit/example/soldier/story.js"), os.path.join(w, "story_reference.js"))
+
+KIT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+args = [a for a in sys.argv[1:] if not a.startswith("--")]
+if not args: sys.exit(__doc__)
+slug = args[0]
+projects = sys.argv[sys.argv.index("--projects") + 1] if "--projects" in sys.argv else "projects"
+p = os.path.join(os.path.abspath(projects), slug); w = os.path.join(p, "web")
+if os.path.exists(p): sys.exit(f"projects/{slug} already exists: pick another name")
+scene = os.path.join(KIT, "src", "scene")
+shutil.copytree(scene, w, ignore=shutil.ignore_patterns("main_template.js"))
+shutil.copy(os.path.join(scene, "main_template.js"), os.path.join(w, "main.js"))
+shutil.copy(os.path.join(KIT, "examples", "soldier", "story.js"), os.path.join(w, "story_reference.js"))
+for f in ("RENDER.bat", "render_pc.mjs", "package.json"):
+    shutil.copy(os.path.join(KIT, "scripts", "render", f), os.path.join(p, f))
+shutil.copytree(os.path.join(KIT, "assets", "fonts"), os.path.join(p, "fonts"))
 open(os.path.join(p, "script.txt"), "w").write("")
-open(os.path.join(p, f"{slug}_cast.js"), "w").write("// New outfits/hats/props for this video's cast go here (OUTFIT.x = ..., HATS.x = ..., PROPS.x = ...)\n\nexport const CAST = {};\n")
+open(os.path.join(p, f"{slug}_cast.js"), "w").write(
+    "// New outfits/hats/props for this video's cast go here (OUTFIT.x = ..., HATS.x = ..., PROPS.x = ...)\n\nexport const CAST = {};\n")
 print("created", p)

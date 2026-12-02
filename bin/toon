@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+"""toon: one command for the Bean Toon shorts kit.
+
+  toon setup                          check ffmpeg/node/python, install Python + Playwright deps into ~/.toon
+  toon new <name>                     create ./projects/<name>/
+  toon voice <name> --voice ID [--yes]   ElevenLabs narration (no --yes = print the credit cost only)
+  toon tighten <name> [--speed S] [--keep K]   voice.mp3 -> voice_tight.wav, never clips a word
+  toon timing <name>                  word timings -> work/words.json, work/phrases.json
+  toon captions <name> [--fix a=b,..] work/words.json -> captions.ass
+  toon build <name>                   bundle the cast -> web/toon.js
+  toon stills <name> <frames> [step]  render stills, e.g. 0,150,300 or 0-900 30 -> stills/
+  toon blender <name>                 assemble the Blender stage -> blender/
+  toon qa <video.mp4>                 motion QA gate (non-zero exit = fail)
+  toon sheet <dir> [out.jpg] [cols]   contact sheet of stills
+
+Projects live in ./projects (override TOON_PROJECTS); dependencies in ~/.toon (override TOON_HOME).
+"""
+import os, shutil, subprocess, sys
+
+KIT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+HOME = os.path.abspath(os.path.expanduser(os.environ.get("TOON_HOME", "~/.toon")))
+PROJECTS = os.path.abspath(os.environ.get("TOON_PROJECTS", "projects"))
+S = lambda *p: os.path.join(KIT, "scripts", *p)
+
+
+def die(msg):
+    print("toon: " + msg, file=sys.stderr); sys.exit(1)
+
+
+def py():
+    for v in (os.path.join(HOME, "venv", "bin", "python"), os.path.join(HOME, "venv", "Scripts", "python.exe")):
+        if os.path.exists(v): return v
+    return sys.executable
+
+
+def run(cmd, **kw):
+    sys.exit(subprocess.call(cmd, **kw))
+
+
+def project(name):
+    p = os.path.join(PROJECTS, name)
+    if not os.path.isdir(p): die(f"projects/{name} does not exist: run `toon new {name}` first")
+    return p
+
+
+def need(path, hint):
+    if not os.path.exists(path): die(f"missing {os.path.basename(path)}: run `{hint}` first")
+    return path
+
+
+def name_and_rest(args, cmd):
+    if not args: die(f"usage: toon {cmd} <name> ...")
+    return args[0], args[1:]
+
+
+def cmd_new(args):
+    name, rest = name_and_rest(args, "new")
+    r = subprocess.run([py(), S("build", "new_project.py"), name, "--projects", PROJECTS, *rest], capture_output=True, text=True)
+    sys.stdout.write(r.stdout)
+    if r.returncode: die(r.stderr.strip().splitlines()[-1] if r.stderr.strip() else "new failed")
+
+
+def cmd_voice(args):
+    name, rest = name_and_rest(args, "voice"); p = project(name)
+    run([py(), S("voice", "tts.py"), os.path.join(p, "script.txt"), os.path.join(p, "voice.mp3"), *rest])
+
+
+def cmd_tighten(args):
+    name, rest = name_and_rest(args, "tighten"); p = project(name)
+    src = need(os.path.join(p, "voice.mp3"), f"toon voice {name}")
+    run([py(), S("voice", "tighten.py"), src, os.path.join(p, "voice_tight.wav"), *rest])
+
+
+def cmd_timing(args):
+    name, rest = name_and_rest(args, "timing"); p = project(name)
+    audio = os.path.join(p, "voice_tight.wav")
+    if not os.path.exists(audio): audio = need(os.path.join(p, "voice.mp3"), f"toon voice {name}")
+    run([py(), S("voice", "timing.py"), audio, os.path.join(p, "script.txt"), "--out", os.path.join(p, "work"), *rest])
+
+
+def cmd_captions(args):
+    name, rest = name_and_rest(args, "captions"); p = project(name)
+    words = need(os.path.join(p, "work", "words.json"), f"toon timing {name}")
+    run([py(), S("build", "captions.py"), words, os.path.join(p, "captions.ass"), *rest])
+
+
+def cmd_build(args):
+    name, rest = name_and_rest(args, "build"); p = project(name)
+    run([py(), S("build", "build_cast.py"), p, *rest])
+
+
+def cmd_stills(args):
+    name, rest = name_and_rest(args, "stills"); p = project(name)
+    if not rest: die("usage: toon stills <name> <frames> [step]   e.g. toon stills demo 0,150,300")
+    need(os.path.join(p, "web", "toon.js"), f"toon build {name}")
+    if not os.path.isdir(os.path.join(HOME, "node_modules", "playwright")): die("Playwright is not installed: run `toon setup` first")
+    script = os.path.join(HOME, "render.mjs")  # run from ~/.toon so `import 'playwright'` resolves to ~/.toon/node_modules
+    shutil.copy(S("render", "render.mjs"), script)
+    run(["node", script, os.path.join(p, "stills"), *rest], env=dict(os.environ, WEB=os.path.join(p, "web")))
+
+
+def cmd_blender(args):
+    name, _ = name_and_rest(args, "blender"); p = project(name)
+    story = need(os.path.join(p, "web", "story.js"), f"write projects/{name}/web/story.js, then toon blender {name}")
+    toonjs = need(os.path.join(p, "web", "toon.js"), f"toon build {name}")
+    b = os.path.join(p, "blender")
+    shutil.copytree(os.path.join(KIT, "src", "blender"), b, dirs_exist_ok=True)
+    for f in (story, toonjs, os.path.join(KIT, "src", "scene", "motion.js")):
+        shutil.copy(f, os.path.join(b, "web", os.path.basename(f)))
+    print("blender stage ready:", b, "\nNext: build your sets in parts/d_sets_example.py, then run RENDER_BLENDER.bat on the PC.")
+
+
+def cmd_qa(args):
+    if not args: die("usage: toon qa <video.mp4>")
+    run([py(), S("qa", "qa_motion.py"), *args])
+
+
+def cmd_sheet(args):
+    if not args: die("usage: toon sheet <dir> [out.jpg] [cols]")
+    out = args[1:] or [os.path.join(args[0], "sheet.jpg")]
+    run([py(), S("qa", "contact_sheet.py"), args[0], *out])
+
+
+def cmd_setup(args):
+    missing = [t for t in ("ffmpeg", "node", "npm") if not shutil.which(t)]
+    if sys.version_info < (3, 10): missing.append("python>=3.10")
+    if missing:
+        die("missing: " + ", ".join(missing) + "\n  macOS: brew install ffmpeg node python@3.12\n  Windows: winget install ffmpeg OpenJS.NodeJS.LTS Python.Python.3.12")
+    os.makedirs(HOME, exist_ok=True)
+    venv = os.path.join(HOME, "venv")
+    if not os.path.isdir(venv): subprocess.check_call([sys.executable, "-m", "venv", venv])
+    subprocess.check_call([py(), "-m", "pip", "install", "-q", "numpy", "soundfile", "faster-whisper", "pillow", "opencv-python-headless"])
+    subprocess.check_call(["npm", "i", "-s", "--prefix", HOME, "playwright@1.49.1"])
+    subprocess.check_call(["node", os.path.join(HOME, "node_modules", "playwright", "cli.js"), "install", "chromium"])
+    print("ready:", HOME)
+
+
+COMMANDS = {"setup": cmd_setup, "new": cmd_new, "voice": cmd_voice, "tighten": cmd_tighten, "timing": cmd_timing,
+            "captions": cmd_captions, "build": cmd_build, "stills": cmd_stills, "blender": cmd_blender,
+            "qa": cmd_qa, "sheet": cmd_sheet}
+
+
+def main():
+    a = sys.argv[1:]
+    if not a or a[0] in ("help", "-h", "--help"):
+        print(__doc__); return
+    if a[0] not in COMMANDS: die(f"unknown command '{a[0]}' (see `toon help`)")
+    COMMANDS[a[0]](a[1:])
+
+
+if __name__ == "__main__":
+    main()
