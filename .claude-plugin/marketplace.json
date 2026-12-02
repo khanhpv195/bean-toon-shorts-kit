@@ -1,0 +1,6 @@
+{
+  "name": "bean-toon",
+  "owner": { "name": "steelab.tech" },
+  "description": "Bean Toon Shorts: a kit and Claude Code plugin for narrated vertical cartoon shorts.",
+  "plugins": [{ "name": "bean-toon", "source": "./", "description": "Narrated vertical cartoon shorts: bean characters in an inked 3D world." }]
+}

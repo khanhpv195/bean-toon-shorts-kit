@@ -1,0 +1,10 @@
+{
+  "name": "bean-toon",
+  "displayName": "Bean Toon Shorts",
+  "version": "1.0.0",
+  "description": "Make narrated vertical cartoon shorts in the Ricks Clips style: code-drawn bean characters in an inked 3D world, word-timed captions, PC render.",
+  "author": { "name": "steelab.tech", "url": "https://steelab.tech" },
+  "homepage": "https://github.com/khanhpv195/bean-toon-shorts-kit",
+  "repository": "https://github.com/khanhpv195/bean-toon-shorts-kit",
+  "license": "MIT"
+}
