@@ -6,7 +6,7 @@ Make narrated vertical cartoon shorts in the Ricks Clips style with Claude: code
 inside a detailed, inked 3D world, one continuous camera flight, word-timed captions, rendered on your own PC.
 Copy the *style*; write your own stories, characters and shots.
 
-![demo](assets/demo_street.jpg)
+![cast](assets/roster.jpg)
 
 ## Install
 
