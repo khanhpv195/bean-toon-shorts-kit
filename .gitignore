@@ -13,3 +13,4 @@ projects/
 *.m4a
 reference/ricks-study/sheets/
 reference/celyxi/
+.venv/
