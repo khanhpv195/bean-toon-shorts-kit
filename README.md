@@ -25,7 +25,7 @@ QA: `python3 tools/study/qa_motion.py preview.mp4` checks a render against Ricks
 
 ## Layout
 ```
-characters/   rick.js (LOCKED renderer), rick_ext.js (extra outfits/hats/props), sheets/ (roster + reference sheets)
+characters/   rick.js (LOCKED renderer), rick_ext.js (extra outfits/hats/props; not standalone, see below), sheets/ (roster)
 engine/web/   three.js world, ink/DOF/grade passes, motion helpers, toonbase; main_template.js
 tools/        tts.py, tighten_voice.py, timing.py, captions.py, build_toon.py, new_project.py,
               render.mjs (cloud stills), render_pc.mjs + RENDER.bat (PC GPU render), sheet.py, fonts/
@@ -46,6 +46,21 @@ python3 tools/captions.py projects/my-video/work/words.json projects/my-video/ca
 python3 tools/build_toon.py projects/my-video
 ```
 Then the world, story, stills check, mix and the PC render: see docs/04_PIPELINE.md.
+
+**Using the characters on their own:** `characters/rick_ext.js` is not an ES module. It extends `rick.js` with the same private
+helpers, so the two files must be joined into one script, `rick.js` first. `tools/build_toon.py` does this for a project; for a
+quick test:
+```bash
+cat characters/rick.js characters/rick_ext.js > my_cast.js
+```
+```js
+import { rick } from "./my_cast.js";
+// draw at (x, y), scale s: g = canvas 2D context
+g.save(); g.translate(x, y); g.scale(s, s);
+rick(g, { outfit: "lab", hairStyle: "spiky", glasses: "round" },
+        { expr: "shock", look: 1, R: "hold", propR: "flask" });   // look is a number (-1 left .. 1 right)
+g.restore();
+```
 
 Secrets: put `ELEVEN_API_KEY=...` in a local `.env` (git-ignored). Never commit keys.
 

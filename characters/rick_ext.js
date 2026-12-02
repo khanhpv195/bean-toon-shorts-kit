@@ -1,3 +1,6 @@
+// NOT a standalone module: this file uses rick.js's private helpers (OUTFIT, HATS, PROPS, P, ell, line, qc, inkRing, ...)
+// without importing them. Always concatenate it AFTER rick.js, e.g. `python3 tools/build_toon.py <project>`
+// (toon.js = toonbase.js + rick.js + rick_ext.js + cast), or `cat characters/rick.js characters/rick_ext.js > cast.js`.
 
 // ---------- story additions, same locked look (thick FC ink, soft shade, painted detail) ----------
 OUTFIT.dress = (g, b, o) => {
