@@ -109,8 +109,6 @@ class NamingTest(unittest.TestCase):
         self.assertEqual(r.stdout.strip(), "")
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 def _qa_python():
@@ -132,3 +130,7 @@ class QaGateTest(unittest.TestCase):
             env = dict(os.environ, TOON_HOME=home)
             r = subprocess.run([sys.executable, TOON, "qa", clip], cwd=d, env=env, capture_output=True, text=True)
             self.assertNotEqual(r.returncode, 0, r.stdout + r.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()
