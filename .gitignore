@@ -12,3 +12,4 @@ projects/
 *.mov
 *.m4a
 .venv/
+CLAUDE.local.md
