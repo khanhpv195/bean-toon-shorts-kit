@@ -31,6 +31,19 @@ Video spec: 1080x1920, 30 fps. Frames are rendered by three.js in a headless bro
 14. Render on the user's PC: copy the project folder's CONTENTS into `<Projects>\<Project>\Claude\` (so `..\Rendered` resolves to `<Project>\Rendered`), set `LAST` (last frame) and `NAME` at the top of `RENDER.bat`, double-click it. Glow, captions and audio are applied by ffmpeg in the same .bat. **Delete the old `frames` folder before a re-render** (RESUME=1 skips existing frames).
 15. Blender stage (optional, real 3D sets in EEVEE): `toon blender <n>` assembles `projects/<n>/blender/` (needs `web/story.js` exporting `TOTAL, SHOTS, XF, shotAt, camAt, dofAt, actorsAt`, each shot `{id, a, b, set}`, and `web/toon.js`). Build your sets in `parts/d_sets_example.py` with the same `set` names and X offsets as the story. Quick test: `python build.py && blender -b -P scene.py -- --demo --out demo` (6 stills of the example sets). Real video: `node export.mjs data` (needs Playwright), `python build.py`, then `RENDER_BLENDER.bat` (or `blender -b -P scene.py -- --data data --out frames --frames 0-N --resume`). The .bat ends with ffmpeg glow (screen blend 0.4), captions and the sound mix.
 
+16. Deliver (when the user says "final"): `Rendered/<n>_vN.mp4` + `Rendered/<n>_thumbnail.jpg` + `Rendered/<n>_youtube.txt`.
+    - If the user asks for the final on the Mac, the final is the full-frame preview pushed through the same ffmpeg chain as `RENDER.bat` (glow + `ass=captions.ass:fontsdir=fonts` + `mix.wav`, crf 18). Homebrew `ffmpeg` has no libass: use `/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg`.
+    - English captions are always burned in (same style as the previous clip); never ship without them.
+    - Thumbnail 1080x1920 from a still where the hero's face reacts big (shock, sweat), not a wide shot. LilitaOne with a dark stroke: two lines on top (line 2 yellow `#ffd23a`), one punch line at the bottom (e.g. `...AND STILL LOST?!`). Keep text off the face. Draw it with PIL from `~/.toon/venv/bin/python` (system python3 has no PIL). Look at it before handing over.
+    - `<n>_youtube.txt`: TITLE (≤100 chars, ends `#shorts`), DESCRIPTION (2-line tease, a question for comments, `Story: adapted from <source>, retold in our own words.`, `Animation & edit: steelab.tech`, music/SFX credit, 6–8 hashtags), PINNED COMMENT (names the source tale), TAGS. No invented claims; credit steelab.tech, never the old alias.
+    - When the user asks to review the script, show it in Vietnamese as a table `time | scene | on screen | voice line`, translated naturally (folk-tale punchlines in their known Vietnamese wording).
+17. Publish (only when the user asks): bundle.social MCP (`bundle-social`, http, user scope; the key lives only in the user's Claude config, never in git or the repo).
+    - Flow: `list_integrations` → `init_large_upload` → curl `PUT` the bytes → `finalize_large_upload` (for the video and the thumbnail) → `create_post` with `platforms: [<YouTube integration id>]` and `data.YOUTUBE = {type: "SHORT", text: <title>, description, uploadIds, thumbnail: <upload url>, privacy: "PUBLIC", madeForKids: false, containsSyntheticMedia: true, defaultLanguage: "en", defaultAudioLanguage: "en"}` → poll `get_post {id}` (the arg is `id`, not `postId`) until `POSTED`/`ERROR` → give the user `externalData.YOUTUBE.permalink`.
+    - YouTube only unless the user names other platforms (a Facebook page is also connected; don't post there unasked).
+    - If the MCP tools aren't loaded yet in the session, call the server with JSON-RPC over HTTPS (`x-api-key` header). Python `urllib` needs a `User-Agent` header or Cloudflare answers 403.
+    - Keep Shorts ≤ 60 s where the script allows (bundle.social documents SHORT as ≤ 60 s; 63 s went through, but don't rely on it).
+    - The custom thumbnail only applies if the channel may set custom thumbnails (phone-verified); otherwise the post says `thumbnailStatus: FAILED` and the user sets the cover in the YouTube app. Tell them.
+
 Render notes:
 - `render_pc.mjs` launches Edge (`--use-angle=d3d11`, GPU on) with a Brave fallback; ~1 s/frame (100 s video ≈ 50 min). The bundled Playwright Chromium download hangs on Windows, so don't use it. `RENDER.bat` installs playwright@1.49.1 once.
 - Retiming without clipping: if the voice had to be lengthened after frames were rendered, retime frames with blend/hold and drop blends where the 99.5th-percentile frame difference is > 40 (avoids ghosting on cuts).
@@ -300,6 +313,14 @@ Script details:
 - EEVEE "Shadow buffer full": too many shadow-casting lamps on a 6 GB GPU. Raise `shadow_pool_size`, halve `shadow_resolution_scale`, and let only key lights cast shadows.
 - Too many white flashes (11 in one video) looked wrong; keep to rule 33.
 
+- bribe (Dec 2026): `toon build` cuts everything from `export const CAST` on, so a cast object defined there is undefined in `toon.js`. Inline the cast (e.g. `BCAST`) in `web/story.js`.
+- bribe: crowd extras right in front of the lens fill the frame with a blurred body. Skip any extra within ~2.4 m of the camera.
+- bribe: 3D smoke near the camera turns the whole frame grey. Draw it only when the camera is > ~3.6 m from the source; small particles, opacity ≤ 0.45, `depthWrite: false`.
+- bribe: set columns in front of the dais hid the judge. Skip set pieces between the camera path and the main actors (check the stills of every shot).
+- bribe: a 2D prop held in a hand (`PROPS.five`) read too small at 9:16. Scale hand props up (×1.5) and label the beat on screen (5 / +5 / = 10) for a number twist.
+- No local SFX/music folder on the Mac: with the user's OK, generate on ElevenLabs (state the credits first; the music track cost ~900 credits, each SFX is cheap). One take each. Log the track in `MUSIC_LOG.txt` with its licence. Reuse SFX from the previous project's `Raw/sfx` before generating new ones.
+- Mix SFX on the sound's onset, not the file start: detect the first sample within -26 dB of the peak (the whoosh lands on its peak). `projects/bribe/work/mix.py` is a working template (cue table, ambience beds, 2-pass loudnorm to -14 LUFS / -2 dBTP).
+- On the Mac, a `node` that doesn't accept `--experimental-default-type`: copy the module files to a scratch folder with a `package.json` of `{"type":"module"}` to run them.
 After each upload, add new corrections here.
 
 ## Pre-delivery checklist
@@ -316,3 +337,5 @@ All must be YES:
 - [ ] Audio: one voice take, compressed, music ~20 dB under, ~8 SFX per 10 s at ~-12 dB, -14 LUFS, no clipped words
 - [ ] Ending = spectacle + reaction/sign, cut ~0.3 s after the last word
 - [ ] Output named so nothing old is overwritten
+- [ ] English captions burned in; thumbnail looked at; `<n>_youtube.txt` written (title, description, pinned comment, tags, steelab.tech credit)
+- [ ] Published only if the user asked; permalink and any thumbnail failure reported
